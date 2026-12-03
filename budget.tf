@@ -12,6 +12,15 @@ resource "aws_budgets_budget" "service" {
     values = [var.aws_service_shorthand_map[each.key]]
   }
 
+  dynamic "cost_filter" {
+    for_each = local.scope_to_linked_accounts ? [1] : []
+
+    content {
+      name   = "LinkedAccount"
+      values = sort(var.monitored_linked_account_ids)
+    }
+  }
+
   notification {
     comparison_operator = "GREATER_THAN"
     threshold           = var.service_budgets[each.key].threshold
