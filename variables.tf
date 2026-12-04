@@ -22,6 +22,17 @@ variable "sns_subscription_endpoint" {
   default     = null
 }
 
+variable "monitored_linked_account_ids" {
+  default     = []
+  description = "Linked account IDs to scope anomaly detection and service budgets to. Only for organization management accounts that must leave some linked accounts out. When empty, the AWS services anomaly monitor and unfiltered budgets cover every linked account. When set, each listed account gets its own anomaly monitor in place of the AWS services monitor, and service budgets only count spend in the listed accounts. Accounts are not added automatically, so derive this list from the organization."
+  type        = list(string)
+
+  validation {
+    condition     = alltrue([for id in var.monitored_linked_account_ids : can(regex("^[0-9]{12}$", id))])
+    error_message = "Each entry in monitored_linked_account_ids must be a 12 digit AWS account ID."
+  }
+}
+
 ########################################
 # Anomaly Detection Vars
 ########################################
