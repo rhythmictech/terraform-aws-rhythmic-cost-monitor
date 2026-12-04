@@ -6,6 +6,8 @@ repos:
     hooks:
       - id: terraform_docs
         always_run: true
+        args:
+        - --args=--lockfile=false
       - id: terraform_fmt
       - id: terraform_validate
         args:

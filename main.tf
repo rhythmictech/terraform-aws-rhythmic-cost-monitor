@@ -19,9 +19,9 @@ module "tags" {
 }
 
 locals {
-  account_id = data.aws_caller_identity.current.account_id
-  region     = data.aws_region.current.name
-  tags       = module.tags.tags_no_name
+  account_id           = data.aws_caller_identity.current.account_id
+  region               = data.aws_region.current.name
+  tags                 = module.tags.tags_no_name
   use_datadog_endpoint = var.sns_subscription_endpoint == null
   endpoint = coalesce(
     var.sns_subscription_endpoint,
