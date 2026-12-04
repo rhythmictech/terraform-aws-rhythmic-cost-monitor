@@ -40,6 +40,7 @@ jobs:
           reporter: github-pr-check
           filter_mode: added
           flags: --call-module-type=all
+          tflint_init: true
           level: error
   tfsec:
     runs-on: ubuntu-latest

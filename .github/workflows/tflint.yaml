@@ -24,4 +24,5 @@ jobs:
           reporter: github-check
           filter_mode: nofilter
           flags: --call-module-type=all
+          tflint_init: true
           level: error
