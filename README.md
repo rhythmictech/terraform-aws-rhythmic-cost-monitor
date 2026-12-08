@@ -16,6 +16,27 @@ module "example" {
 }
 ```
 
+### Scoping to specific linked accounts
+In an organization management account, the AWS services anomaly monitor and the service budgets cover every linked account, and AWS has no way to exclude accounts from that monitor. To leave accounts out (for example, customer accounts that have their own cost alerting), pass the accounts to keep:
+```hcl
+data "aws_organizations_organization" "this" {}
+
+locals {
+  excluded_account_ids = ["111111111111"]
+}
+
+module "example" {
+  source = "rhythmictech/rhythmic-cost-monitor/aws"
+  datadog_api_key_secret_arn = ""
+
+  monitored_linked_account_ids = [
+    for account in data.aws_organizations_organization.this.accounts :
+    account.id if !contains(local.excluded_account_ids, account.id)
+  ]
+}
+```
+Each listed account gets its own anomaly monitor in place of the AWS services monitor, so anomalies are detected per account instead of per service across the organization. Service budgets only count spend in the listed accounts. RI and Savings Plans utilization budgets are not scoped.
+
 ## About
 Rhythmic is an AWS Managed Services Provider. We rely heavily on automation to deliver our services, ingesting configuration, event and state information from AWS via listeners (e.g., EventBridge and SNS), services (e.g., Anomaly Detection), and APIs via custom scripts (e.g., Trusted Advisor).
 
@@ -51,6 +72,7 @@ We open source the vast majority of the resources we use to deliver our managed 
 | [aws_budgets_budget.service](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/budgets_budget) | resource |
 | [aws_budgets_budget.sp_utilization](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/budgets_budget) | resource |
 | [aws_ce_anomaly_monitor.cost_alerts](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ce_anomaly_monitor) | resource |
+| [aws_ce_anomaly_monitor.linked_account](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ce_anomaly_monitor) | resource |
 | [aws_ce_anomaly_subscription.cost_alerts](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ce_anomaly_subscription) | resource |
 | [aws_cloudwatch_event_rule.monitor_sps_and_ris](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_event_rule) | resource |
 | [aws_cloudwatch_event_target.monitor_sps_and_ris](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/cloudwatch_event_target) | resource |
@@ -107,6 +129,7 @@ We open source the vast majority of the resources we use to deliver our managed 
 | <a name="input_expiring_sps_and_ris_warning_exp"></a> [expiring\_sps\_and\_ris\_warning\_exp](#input\_expiring\_sps\_and\_ris\_warning\_exp) | Warning expiration threshold for SPs and RIs | `number` | `30` | no |
 | <a name="input_monitor_ri_utilization"></a> [monitor\_ri\_utilization](#input\_monitor\_ri\_utilization) | Enable monitoring of Reserved Instances Utilization | `bool` | `false` | no |
 | <a name="input_monitor_sp_utilization"></a> [monitor\_sp\_utilization](#input\_monitor\_sp\_utilization) | Enable monitoring of Savings Plan Utilization | `bool` | `false` | no |
+| <a name="input_monitored_linked_account_ids"></a> [monitored\_linked\_account\_ids](#input\_monitored\_linked\_account\_ids) | Linked account IDs to scope anomaly detection and service budgets to. Only for organization management accounts that must leave some linked accounts out. When empty, the AWS services anomaly monitor and unfiltered budgets cover every linked account. When set, each listed account gets its own anomaly monitor in place of the AWS services monitor, and service budgets only count spend in the listed accounts. Accounts are not added automatically, so derive this list from the organization. | `list(string)` | `[]` | no |
 | <a name="input_name_prefix"></a> [name\_prefix](#input\_name\_prefix) | Prefix for all resource names | `string` | `"rhythmic-"` | no |
 | <a name="input_ri_utilization_services"></a> [ri\_utilization\_services](#input\_ri\_utilization\_services) | List of services for Reserved Instance utilization monitoring | `list(string)` | <pre>[<br>  "ec2",<br>  "elasticache",<br>  "es",<br>  "opensearch",<br>  "rds",<br>  "redshift"<br>]</pre> | no |
 | <a name="input_service_budgets"></a> [service\_budgets](#input\_service\_budgets) | Map of service budgets | <pre>map(object({<br>    time_unit : string<br>    limit_amount : string<br>    limit_unit : string<br>    threshold : number<br>    threshold_type : string<br>    notification_type : string<br>  }))</pre> | <pre>{<br>  "ec2": {<br>    "limit_amount": "5",<br>    "limit_unit": "USD",<br>    "notification_type": "ACTUAL",<br>    "threshold": 90,<br>    "threshold_type": "PERCENTAGE",<br>    "time_unit": "MONTHLY"<br>  }<br>}</pre> | no |
