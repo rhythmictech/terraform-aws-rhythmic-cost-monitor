@@ -17,6 +17,8 @@ jobs:
       - name: Trivy scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
+          # keep in step with TRIVY_VERSION in bin/install-ubuntu.sh
+          version: 'v0.77.0'
           scan-type: 'config'
           hide-progress: false
           format: 'sarif'
@@ -24,6 +26,8 @@ jobs:
           exit-code: '1'
           ignore-unfixed: true
           severity: 'CRITICAL,HIGH'
+          # without this the action drops the severity filter for SARIF output
+          limit-severities-for-sarif: true
 
       - name: Upload Trivy scan results to GitHub Security tab
         # the scan step fails when it has findings, which is when the upload matters
